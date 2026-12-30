@@ -12,22 +12,38 @@ function convertPokeApiDetailToPokemon(pokeDetail) {
     pokemon.types = types
     pokemon.type = type
 
-    pokemon.photo = pokeDetail.sprites.other.dream_world.front_default
+    const { dream_world, 'official-artwork': artwork } = pokeDetail.sprites.other
+    pokemon.photo = dream_world.front_default || artwork.front_default
+
+    pokemon.height = pokeDetail.height / 10
+    pokemon.weight = pokeDetail.weight / 10
+    pokemon.abilities = pokeDetail.abilities.map((slot) => slot.ability.name)
+    pokemon.stats = pokeDetail.stats.map((slot) => ({
+        name: slot.stat.name,
+        value: slot.base_stat
+    }))
 
     return pokemon
 }
 
+function fetchJson(url) {
+    return fetch(url).then((response) => {
+        if (!response.ok) {
+            throw new Error(`Erro ${response.status} ao buscar ${url}`)
+        }
+        return response.json()
+    })
+}
+
 pokeApi.getPokemonDetail = (pokemon) => {
-    return fetch(pokemon.url)
-        .then((response) => response.json())
+    return fetchJson(pokemon.url)
         .then(convertPokeApiDetailToPokemon)
 }
 
 pokeApi.getPokemons = (offset = 0, limit = 5) => {
     const url = `https://pokeapi.co/api/v2/pokemon?offset=${offset}&limit=${limit}`
 
-    return fetch(url)
-        .then((response) => response.json())
+    return fetchJson(url)
         .then((jsonBody) => jsonBody.results)
         .then((pokemons) => pokemons.map(pokeApi.getPokemonDetail))
         .then((detailRequests) => Promise.all(detailRequests))
